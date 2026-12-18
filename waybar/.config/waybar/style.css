@@ -18,11 +18,21 @@ window#waybar {
     color: #ffffff;
 }
 
-#workspaces button.focused {
-    background-color: #ffffff;
-    color: #285577;
-    border-radius: 4px;
-    padding: 0 8px;
+/* Occupied (has windows) but not the active workspace.
+   The color must go on the label: the global `*` rule hits the
+   label directly and would override anything set on the button. */
+#workspaces button label {
+    color: #a8d0e8;
+}
+
+/* Empty workspace (only shown if persistent) */
+#workspaces button.empty label {
+    color: #6b93ad;
+}
+
+/* Active workspace */
+#workspaces button.active label {
+    color: #ffd479;
 }
 
 #clock, #battery, #pulseaudio, #network {
