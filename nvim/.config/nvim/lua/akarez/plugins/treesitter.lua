@@ -1,44 +1,97 @@
-return { -- Highlight, edit, and navigate code
+-- Highlight, edit, and navigate code
+-- nvim-treesitter `main` branch: it only installs parsers/queries now.
+-- Highlighting, folding and indentation are enabled per buffer via a FileType autocmd below.
+return {
 	"nvim-treesitter/nvim-treesitter",
+	branch = "main",
+	lazy = false,
 	build = ":TSUpdate",
-	opts = {
-		ensure_installed = {
+	config = function()
+		local ts = require("nvim-treesitter")
+		ts.setup({}) -- parsers go to stdpath("data") .. "/site"
+
+		local ensure_installed = {
 			"bash",
 			"c",
+			"cpp",
 			"diff",
+			"go",
+			"gomod",
+			"gosum",
 			"html",
+			"css",
+			"javascript",
+			"typescript",
+			"tsx",
+			"json",
+			"yaml",
+			"toml",
 			"lua",
 			"luadoc",
 			"markdown",
 			"markdown_inline",
+			"python",
+			"rust",
 			"query",
+			"regex",
 			"vim",
 			"vimdoc",
-		},
-		-- Autoinstall languages that are not installed
-		auto_install = true,
-		highlight = {
-			enable = true,
-			-- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
-			--  If you are experiencing weird indenting issues, add the language to
-			--  the list of additional_vim_regex_highlighting and disabled languages for indent.
-			additional_vim_regex_highlighting = { "ruby" },
-		},
-		indent = { enable = true, disable = { "ruby" } },
-	},
-	config = function(_, opts)
-		-- [[ Configure Treesitter ]] See `:help nvim-treesitter`
+			"hyprlang",
+			"ini",
+		}
 
-		-- Prefer git instead of curl in order to improve connectivity in some environments
-		require("nvim-treesitter.install").prefer_git = true
-		---@diagnostic disable-next-line: missing-fields
-		require("nvim-treesitter.configs").setup(opts)
+		-- The `main` branch compiles parsers with the `tree-sitter` CLI
+		-- (Arch: `pacman -S tree-sitter-cli`). Neovim ships its own parsers for
+		-- c, lua, vim, vimdoc, query and markdown, so those work regardless.
+		local has_cli = vim.fn.executable("tree-sitter") == 1
+		if not has_cli then
+			vim.schedule(function()
+				vim.notify(
+					"nvim-treesitter: `tree-sitter` CLI not found; parsers cannot be installed.\n"
+						.. "Install it with `pacman -S tree-sitter-cli` and run :TSUpdate.",
+					vim.log.levels.WARN
+				)
+			end)
+		end
 
-		-- There are additional nvim-treesitter modules that you can use to interact
-		-- with nvim-treesitter. You should go explore a few and see what interests you:
-		--
-		--    - Incremental selection: Included, see `:help nvim-treesitter-incremental-selection-mod`
-		--    - Show your current context: https://github.com/nvim-treesitter/nvim-treesitter-context
-		--    - Treesitter + textobjects: https://github.com/nvim-treesitter/nvim-treesitter-textobjects
+		-- Async; a no-op for parsers that are already installed.
+		local installed = ts.get_installed()
+		local missing = vim.tbl_filter(function(lang)
+			return not vim.list_contains(installed, lang)
+		end, ensure_installed)
+		if has_cli and #missing > 0 then
+			ts.install(missing)
+		end
+
+		local function enable(buf, lang)
+			if not pcall(vim.treesitter.start, buf, lang) then
+				return
+			end
+			vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+			vim.wo[0][0].foldmethod = "expr"
+			vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
+			vim.wo[0][0].foldlevel = 99
+		end
+
+		vim.api.nvim_create_autocmd("FileType", {
+			group = vim.api.nvim_create_augroup("akarez-treesitter", { clear = true }),
+			callback = function(ev)
+				local lang = vim.treesitter.language.get_lang(ev.match) or ev.match
+
+				if vim.treesitter.language.add(lang) then
+					enable(ev.buf, lang)
+					return
+				end
+
+				-- Auto-install missing parsers (equivalent of the old `auto_install = true`).
+				if has_cli and vim.list_contains(ts.get_available(), lang) then
+					ts.install({ lang }):await(function()
+						if vim.api.nvim_buf_is_valid(ev.buf) then
+							enable(ev.buf, lang)
+						end
+					end)
+				end
+			end,
+		})
 	end,
 }

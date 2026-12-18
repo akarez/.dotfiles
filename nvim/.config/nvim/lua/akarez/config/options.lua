@@ -4,11 +4,6 @@
 -- Set to true if you have a Nerd Font installed and selected in the terminal
 vim.g.have_nerd_font = true
 
--- Set UTF-8 encoding for files and editor behavior
-vim.opt.encoding = "utf-8"
-vim.scriptencoding = "utf-8"
-vim.opt.fileencoding = "utf-8"
-
 -- Show absolute and relative line numbers
 vim.opt.number = true -- Show line numbers
 vim.opt.relativenumber = true -- Show relative line numbers
@@ -49,7 +44,7 @@ vim.opt.listchars = { -- Set characters for whitespace display
 }
 
 -- Show tab line always (useful for multiple tabs)
-vim.opt.showtabline = 4 -- Always show tabline
+vim.opt.showtabline = 2 -- Always show tabline (0 = never, 1 = only with 2+ tabs, 2 = always)
 
 -- Set popup menu height for completion
 vim.opt.pumheight = 10 -- Max number of items in popup menu
