@@ -1,0 +1,5 @@
+# Apple Studio Display (2022) — grant the logged-in user brightness control.
+# Without this, /dev/hidraw* are root-only and asdcontrol fails with EACCES.
+# TAG+="uaccess" hands an ACL to the active-seat user via systemd-logind.
+# Install: sudo cp this file to /etc/udev/rules.d/  (see brightness setup notes)
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="05ac", ATTRS{idProduct}=="1118", TAG+="uaccess"
